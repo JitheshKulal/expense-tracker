@@ -60,3 +60,12 @@ test("workbook import", () => {
   assert.equal(data.entries.length, 3);
   assert.deepEqual(data.items.map((i) => [i.name, i.variable, i.dueDay, i.amount, i.channel]), [["Card", true, 4, 300, ""]]);
 });
+
+test("pausing drops unpaid entries from this month on; resuming brings them back", () => {
+  let data = startMonth(startMonth({ ...emptyData, items: [rent] }, "2026-12"), "2027-01");
+  data = saveItem(data, { ...rent, active: false }, "2027-01");
+  assert.deepEqual(data.entries.map((e) => e.month), ["2026-12"]);
+  assert.equal(startMonth(data, "2027-02").entries.length, 1);
+  data = saveItem(data, rent, "2027-01");
+  assert.deepEqual(data.entries.map((e) => e.month), ["2026-12", "2027-01"]);
+});
