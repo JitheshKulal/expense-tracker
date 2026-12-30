@@ -61,6 +61,17 @@ git push -u origin main
 4. Import your Excel sheet from Settings.
 5. On your phone, open the address and choose **Add to Home Screen**.
 
+## Email reminders (optional)
+A daily job emails you 3 days before a due date, on the day, and while anything is overdue.
+It runs between about 7:30 and 8:30 am India time (`vercel.json`; change `REMINDER_TZ` for another zone).
+
+1. Create a free account at resend.com with the address that should get reminders, and create an API key.
+2. In Supabase's **SQL Editor**, run `supabase/reminders.sql` and copy the `CRON_SECRET` it shows.
+3. In Vercel, **Settings > Environment Variables**, add `CRON_SECRET`, `RESEND_API_KEY` and `REMINDER_TO`.
+4. Redeploy. To try it, use **Run** next to the job under **Settings > Cron Jobs**.
+
+Without your own domain, Resend only delivers to your account's address and treats this as testing.
+
 ## Good to know
 - Importing **replaces** everything in the app with the file's contents.
 - A new month is created when you open the app in it. Card bills (amounts that vary) start blank.
