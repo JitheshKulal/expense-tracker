@@ -1,0 +1,13 @@
+node_modules
+.next
+out
+next-env.d.ts
+*.tsbuildinfo
+.env*
+!.env.example
+# personal finance files
+*.xlsx
+*.xls
+*.csv
+.vercel
+.claude
