@@ -4,7 +4,7 @@ import { startMonth } from "./logic.ts";
 
 export const LEAD_DAYS = 3;
 
-/** What the reminder database function returns: no income, only unpaid entries. */
+/** What the reminder database function returns: no income, only entries still to pay. */
 export interface ReminderData {
   items: Item[];
   entries: Entry[];
@@ -31,7 +31,7 @@ export function reminders(source: ReminderData, today: string) {
 
   const list: Reminder[] = [];
   for (const e of data.entries) {
-    if (e.paid || !e.dueDay) continue;
+    if (e.paid || e.skipped || !e.dueDay) continue;
     const due = dueDate(e.month, e.dueDay);
     const days = Math.round((Date.parse(due) - Date.parse(today)) / 86_400_000);
     if (days <= LEAD_DAYS) list.push({ name: e.name, amount: e.amount, due, days, auto: e.mode === "auto" });

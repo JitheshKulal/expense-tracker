@@ -10,7 +10,7 @@ create table if not exists public.reminder_access (
 alter table public.reminder_access enable row level security;
 revoke all on public.reminder_access from anon, authenticated;
 
--- Read-only: recurring items, unpaid entries and month names. No income.
+-- Read-only: recurring items, entries still to pay and month names. No income.
 create or replace function public.reminder_data(secret text)
 returns jsonb
 language sql
@@ -27,8 +27,8 @@ as $$
     'entries', coalesce((
       select jsonb_agg(jsonb_build_object(
         'id', e.id, 'itemId', e.item_id, 'month', e.month, 'name', e.name, 'amount', e.amount,
-        'mode', e.mode, 'dueDay', e.due_day, 'paid', e.paid))
-      from public.entries e where e.user_id = a.user_id and not e.paid), '[]'::jsonb),
+        'mode', e.mode, 'dueDay', e.due_day, 'paid', e.paid, 'skipped', e.skipped))
+      from public.entries e where e.user_id = a.user_id and not e.paid and not e.skipped), '[]'::jsonb),
     'months', coalesce((
       select jsonb_agg(m.id) from public.months m where m.user_id = a.user_id), '[]'::jsonb)
   )

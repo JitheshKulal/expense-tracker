@@ -29,6 +29,8 @@ export interface Entry {
   dueDay: number | null;
   paid: boolean;
   paidOn: string | null; // YYYY-MM-DD
+  /** Not being paid this month: left out of totals and reminders. */
+  skipped: boolean;
   sort: number;
 }
 

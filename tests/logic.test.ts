@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { deleteItem, saveItem, startMonth, status, totals } from "../lib/logic.ts";
+import { deleteItem, saveEntry, saveItem, startMonth, status, totals } from "../lib/logic.ts";
 import { parseWorkbook, sheetMonth } from "../lib/import.ts";
 import { dueDate, toPaise } from "../lib/format.ts";
 import { emptyData, type Item } from "../lib/types.ts";
@@ -68,4 +68,12 @@ test("pausing drops unpaid entries from this month on; resuming brings them back
   assert.equal(startMonth(data, "2027-02").entries.length, 1);
   data = saveItem(data, rent, "2027-01");
   assert.deepEqual(data.entries.map((e) => e.month), ["2026-12", "2027-01"]);
+});
+
+test("a skipped entry is left out of totals and survives pause and resume", () => {
+  let data = startMonth({ ...emptyData, items: [rent, card] }, "2027-01");
+  data = saveEntry(data, { ...data.entries[0], skipped: true });
+  assert.deepEqual([totals(data.entries).pending, status(data.entries[0], "2027-01-06")], [0, "skipped"]);
+  data = saveItem(saveItem(data, { ...rent, active: false }, "2027-01"), rent, "2027-01");
+  assert.deepEqual(data.entries.map((e) => [e.itemId, e.skipped]), [["rent", true], ["card", false]]);
 });

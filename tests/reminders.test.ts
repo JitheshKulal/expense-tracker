@@ -56,3 +56,8 @@ test("route needs the secret, then sends through Resend", async (t) => {
   assert.equal(calls[1].url, "https://api.resend.com/emails");
   assert.deepEqual(JSON.parse(calls[1].body).to, ["me@example.test"]);
 });
+
+test("a skipped payment is not reminded about", () => {
+  const skipped = { id: "rent:2027-01", itemId: "rent", month: "2027-01", name: "Rent", amount: 100000, category: "expense", mode: "manual", channel: "", dueDay: 2, paid: false, paidOn: null, skipped: true, sort: 0 } as const;
+  assert.deepEqual(reminders({ items: [rent], entries: [skipped], months: ["2027-01", "2027-02"] }, "2027-01-02"), []);
+});

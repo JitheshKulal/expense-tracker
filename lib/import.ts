@@ -85,6 +85,7 @@ export function parseWorkbook(sheets: SheetInput[]): Data {
         dueDay: day,
         paid: text(row[at.status]).toLowerCase() === "done",
         paidOn: null,
+        skipped: false,
         sort,
       };
       entries.push(entry);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Plus, RotateCcw } from "lucide-react";
 import { useStore } from "@/lib/store";
 import type { Entry } from "@/lib/types";
 import { addMonths, dueDate, money, monthLabel, todayISO, toPaise } from "@/lib/format";
@@ -11,6 +11,7 @@ import { blankLine, LineForm, type Line } from "@/components/LineForm";
 
 const badge: Record<Status, [string, string]> = {
   paid: ["Paid", "text-good"],
+  skipped: ["Skipped", "text-muted"],
   overdue: ["Overdue", "text-bad font-semibold"],
   soon: ["Due soon", "text-warn font-semibold"],
   pending: ["Pending", "text-muted"],
@@ -33,15 +34,17 @@ export default function MonthPage() {
   const fmt = (n: number) => money(n, currency);
   const channels = [...new Set(data.entries.map((e) => e.channel).filter(Boolean))];
   const share = t.planned ? Math.round((t.paid / t.planned) * 100) : 0;
-  const ranked = entries.filter((e) => e.amount).sort((a, b) => b.amount! - a.amount!);
+  const ranked = entries.filter((e) => e.amount && !e.skipped).sort((a, b) => b.amount! - a.amount!);
 
   function togglePaid(entry: Entry) {
+    if (entry.skipped) return update((d) => saveEntry(d, { ...entry, skipped: false }));
     if (!entry.paid && entry.amount === null) return setEditing(entry);
     update((d) => saveEntry(d, { ...entry, paid: !entry.paid, paidOn: entry.paid ? null : today }));
   }
 
   function save(line: Line, form: FormData) {
-    const paid = form.get("paid") === "on" && line.amount !== null;
+    const skipped = form.get("skipped") === "on";
+    const paid = !skipped && form.get("paid") === "on" && line.amount !== null;
     if (editing === "new") {
       const id = crypto.randomUUID();
       const sort = Math.max(-1, ...data.items.map((i) => i.sort), ...entries.map((e) => e.sort)) + 1;
@@ -52,11 +55,11 @@ export default function MonthPage() {
           itemId = id;
           next = saveItem(next, { ...line, id, amount: line.amount ?? 0, variable: line.amount === null, active: true, sort }, month);
         }
-        const entry: Entry = { ...line, id: itemId ? `${itemId}:${month}` : id, itemId, month, sort, paid, paidOn: paid ? today : null };
+        const entry: Entry = { ...line, id: itemId ? `${itemId}:${month}` : id, itemId, month, sort, paid, paidOn: paid ? today : null, skipped };
         return saveEntry(next, entry);
       });
     } else if (editing) {
-      update((d) => saveEntry(d, { ...editing, ...line, paid, paidOn: paid ? (editing.paidOn ?? today) : null }));
+      update((d) => saveEntry(d, { ...editing, ...line, skipped, paid, paidOn: paid ? (editing.paidOn ?? today) : null }));
     }
     setEditing(null);
   }
@@ -135,7 +138,7 @@ export default function MonthPage() {
               </div>
               <ul className="divide-y divide-line">
                 {entries
-                  .filter((e) => filter === "all" || e.paid === (filter === "paid"))
+                  .filter((e) => filter === "all" || (!e.skipped && e.paid === (filter === "paid")))
                   .map((e) => {
                     const s = status(e, today);
                     const details = [
@@ -149,12 +152,13 @@ export default function MonthPage() {
                         <button
                           onClick={() => togglePaid(e)}
                           aria-pressed={e.paid}
-                          aria-label={`${e.paid ? "Mark unpaid" : "Mark paid"}: ${e.name}`}
+                          aria-label={`${e.skipped ? "Undo skip" : e.paid ? "Mark unpaid" : "Mark paid"}: ${e.name}`}
                           className={`flex size-7 shrink-0 items-center justify-center rounded-full border-2 transition ${e.paid ? "border-accent bg-accent text-white" : "border-muted/50 hover:border-accent"}`}
                         >
                           {e.paid && <Check size={16} strokeWidth={3} />}
+                          {e.skipped && <RotateCcw size={14} className="text-muted" />}
                         </button>
-                        <button onClick={() => setEditing(e)} className="flex min-w-0 flex-1 items-center justify-between gap-3 py-3 text-left">
+                        <button onClick={() => setEditing(e)} className={`flex min-w-0 flex-1 items-center justify-between gap-3 py-3 text-left ${e.skipped ? "opacity-50" : ""}`}>
                           <span className="min-w-0">
                             <span className="block truncate font-medium">{e.name}</span>
                             <span className="block truncate text-xs text-muted">{details.join(" · ")}</span>
@@ -209,6 +213,12 @@ export default function MonthPage() {
               <input type="checkbox" name="paid" defaultChecked={editing !== "new" && editing.paid} className="size-4 accent-[var(--accent)]" />
               Already paid
             </label>
+            {editing !== "new" && (
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" name="skipped" defaultChecked={editing.skipped} className="size-4 accent-[var(--accent)]" />
+                Skip this month
+              </label>
+            )}
             {editing === "new" && (
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" name="repeat" className="size-4 accent-[var(--accent)]" />

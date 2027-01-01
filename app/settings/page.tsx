@@ -37,7 +37,7 @@ export default function SettingsPage() {
     const header = ["Month", "Name", "Amount", "Category", "Status", "Payment", "Account", "Due day", "Paid on"];
     const rows = [...data.entries]
       .sort((a, b) => a.month.localeCompare(b.month) || a.sort - b.sort)
-      .map((e) => [e.month, e.name, e.amount === null ? "" : e.amount / 100, e.category, e.paid ? "Done" : "Pending", e.mode, e.channel, e.dueDay, e.paidOn]);
+      .map((e) => [e.month, e.name, e.amount === null ? "" : e.amount / 100, e.category, e.paid ? "Done" : e.skipped ? "Skipped" : "Pending", e.mode, e.channel, e.dueDay, e.paidOn]);
     const csv = "﻿" + [header, ...rows].map((r) => r.map(cell).join(",")).join("\r\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
     const a = Object.assign(document.createElement("a"), { href: url, download: `expenses-${todayISO()}.csv` });

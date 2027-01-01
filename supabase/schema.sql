@@ -40,6 +40,9 @@ create table if not exists public.months (
   primary key (user_id, id)
 );
 
+-- Added after the first release; safe to run again.
+alter table public.entries add column if not exists skipped boolean not null default false;
+
 -- Row level security: each signed-in user can only touch their own rows.
 do $$
 declare t text;

@@ -13,6 +13,7 @@ const entryFor = (item: Item, month: string): Entry => ({
   dueDay: item.dueDay,
   paid: false,
   paidOn: null,
+  skipped: false,
   sort: item.sort,
 });
 
@@ -38,7 +39,8 @@ export function saveItem(data: Data, item: Item, from: string): Data {
   const items = before ? data.items.map((i) => (i.id === item.id ? item : i)) : [...data.items, item];
   const open = (e: Entry) => e.itemId === item.id && !e.paid && e.month >= from;
 
-  if (!item.active) return { ...data, items, entries: data.entries.filter((e) => !open(e)) };
+  // A skipped month stays, so that resuming does not bring the payment back.
+  if (!item.active) return { ...data, items, entries: data.entries.filter((e) => !open(e) || e.skipped) };
 
   let entries = data.entries.map((e) =>
     open(e)
@@ -87,6 +89,7 @@ export function setIncome(data: Data, id: string, income: number | null): Data {
 export function totals(entries: Entry[]) {
   const t = { planned: 0, paid: 0, pending: 0, expense: 0, investment: 0, missing: 0 };
   for (const e of entries) {
+    if (e.skipped) continue;
     if (e.amount === null) {
       t.missing++;
       continue;
@@ -98,10 +101,11 @@ export function totals(entries: Entry[]) {
   return t;
 }
 
-export type Status = "paid" | "overdue" | "soon" | "pending";
+export type Status = "paid" | "skipped" | "overdue" | "soon" | "pending";
 
 export function status(e: Entry, today: string): Status {
   if (e.paid) return "paid";
+  if (e.skipped) return "skipped";
   if (!e.dueDay) return "pending";
   const due = dueDate(e.month, e.dueDay);
   if (due < today) return "overdue";
